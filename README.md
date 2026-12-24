@@ -1,179 +1,69 @@
 # Companion
 
-An AI-powered voice-controlled desktop assistant for Windows that understands natural language commands and helps you manage files, open applications, and more.
+A voice assistant for Windows. Hold a key, say what you want, and it opens, moves or edits your files and answers out loud.
 
-## Features
+> "Make a folder called Lab 3 in my documents and open it."
 
-- **🎤 Voice Interface**: Talk to your desktop assistant using your microphone
-  - Speech-to-text powered by Whisper (large-v3-turbo)
-  - Advanced LLM processing with Llama 3.3 70B
-  - Natural text-to-speech responses via Edge TTS
+It is about 1,000 lines of Python.
 
-- **⌨️ Hotkey Activation**: Press backtick (`` ` ``) to talk, release to send
-  - Simple and intuitive activation
-  - Customizable hotkey in config
+## How it works
 
-- **🎯 Visual Feedback**: Beautiful overlay orb in the corner of your screen
-  - Shows current state (idle, listening, thinking, speaking)
-  - System tray integration
-  - Non-intrusive UI
+1. You hold the backtick key (`` ` ``) and talk. A small orb in the corner of the screen shows that it is listening.
+2. Whisper, running on Groq, turns the recording into text.
+3. Llama 3.3 70B picks from 13 tools: open a file or web page, list, read, create, edit, rename, move, copy or delete. It can use several in a row, up to six rounds per request.
+4. The tools run on your computer, and Edge TTS reads the answer aloud.
 
-- **🛠️ Desktop Tools**: The assistant can:
-  - Open files and folders
-  - Open URLs and links
-  - Create, edit, and manage files
-  - List directory contents
-  - Move, copy, rename, and delete files
+## Keeping the AI in its place
 
-- **⚙️ Configurable**: Customize via simple YAML config
-  - Adjust hotkey, overlay position and size
-  - Configure voice models and voices
-  - Set file system access boundaries
+The model never touches the disk itself. It can only ask for a tool, and every file tool checks the path first.
 
-## Requirements
+- The path is resolved completely, so `..` can't be used to climb out.
+- It has to be inside a folder listed under `allowed_roots` in `config.yaml`. Otherwise the tool refuses.
 
-- Windows 10 or later
-- Python 3.10+
-- Groq API key (get one free at [console.groq.com](https://console.groq.com))
-- Microphone for voice input
-- Speakers or headphones for audio output
+**Know this before you run it:** the default allowed folder is your whole home folder, and deleting is permanent. The model is told to delete only when you clearly ask, but no confirmation box appears. Set `allowed_roots` to a test folder first.
 
-## Installation
+## Run it
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/yourusername/companion.git
-   cd companion
-   ```
+You need Windows 10 or 11, Python 3.10 or newer, a microphone, and a free [Groq API key](https://console.groq.com).
 
-2. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Set up your Groq API key**:
-   - Create a `.env` file in the project root
-   - Add your Groq API key:
-     ```
-     GROQ_API_KEY=your_api_key_here
-     ```
-
-4. **Run the application**:
-   ```bash
-   python main.py
-   ```
-
-## Configuration
-
-Edit `config.yaml` to customize Companion:
-
-```yaml
-# Activation hotkey (default: backtick)
-hotkey: "`"
-
-# Overlay display settings
-overlay:
-  size: 72                # Orb size in pixels
-  orb_size: 56           # Inner orb size
-  left_margin: 28        # Distance from left edge
-  bottom_margin: 28      # Distance from bottom edge
-
-# Voice and AI models
-voice:
-  stt_model: whisper-large-v3-turbo  # Speech-to-text model
-  llm_model: llama-3.3-70b-versatile # Language model
-  tts_voice: en-US-AriaNeural        # Text-to-speech voice
-
-# File system access boundaries
-paths:
-  allowed_roots:
-    - "~"                # Allow access to home directory
+```powershell
+git clone https://github.com/Mystanile/Companion.git
+cd Companion
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
 ```
 
-## How to Use
+Put your key in `.env`, then start it:
 
-1. Launch the application: `python main.py`
-2. You'll see a small orb appear in the bottom-left corner of your screen
-3. Press and hold the backtick key (`` ` ``) to start recording
-4. Speak your command naturally (e.g., "Open my Documents", "Create a new file called todo.txt")
-5. Release the key when done speaking
-6. The assistant will process your request and respond with voice feedback
-
-## Examples
-
-Try these commands:
-
-- "Open my downloads folder"
-- "Create a new file called notes.txt in my documents"
-- "Open google.com in my browser"
-- "Delete that old file on my desktop"
-- "What time is it?"
-- "Open this file with VS Code"
-
-## Project Structure
-
-```
-companion/
-├── agent.py       # AI agent logic and tool execution
-├── app_paths.py   # Application path resolution
-├── overlay.py     # Visual overlay UI
-├── paths.py       # Path validation and security
-├── tools.py       # Available tools for the assistant
-├── voice.py       # Voice recording and synthesis
-└── __init__.py
-
-main.py            # Application entry point
-config.yaml        # Configuration file
-requirements.txt   # Python dependencies
+```powershell
+python main.py
 ```
 
-## Security
+`build.ps1` packs it into an `.exe`, and `install_startup.ps1` starts that when you sign in.
 
-- The assistant can only access files under the configured allowed roots (by default, your home directory)
-- All paths are validated before access
-- The agent is designed to ask for clarification on ambiguous requests
-- Be careful with delete commands - they require explicit user confirmation in speech
+## Settings
 
-## Dependencies
+Everything is in `config.yaml`: the key you hold, the size and place of the orb, the models, the voice and the allowed folders.
 
-- **groq**: LLM API access
-- **PyQt6**: Desktop GUI and system tray
-- **edge-tts**: Text-to-speech synthesis
-- **sounddevice**: Audio recording
-- **keyboard**: Global hotkey detection
-- **pyyaml**: Configuration parsing
+## Where things are
 
-See `requirements.txt` for full list.
+| Path | What is in it |
+|---|---|
+| `main.py` | Start, hotkey and tray icon |
+| `companion/agent.py` | The conversation with the model |
+| `companion/tools.py` | The 13 tools |
+| `companion/paths.py` | The path check |
+| `companion/voice.py` | Recording, speech to text, text to speech |
+| `companion/overlay.py` | The orb |
 
-## Troubleshooting
+## Limits
 
-**"Missing GROQ_API_KEY" error**
-- Ensure your `.env` file exists and contains your Groq API key
-- The file should be in the project root directory
+- Windows only. Opening files uses a Windows function.
+- Your voice and requests go to Groq, and the answers go to Microsoft's speech service. It does not work offline.
+- There are no automated tests yet. The path check is the first thing that should get them.
 
-**No sound output**
-- Check your speaker/headphone connections
-- Verify volume levels in Windows audio settings
-- Try a different TTS voice in config.yaml
+## Built with
 
-**Hotkey not working**
-- Some applications may capture the global hotkey
-- Try a different hotkey in config.yaml
-- Ensure the application has permission to capture keyboard input
-
-## License
-
-MIT License - feel free to use, modify, and distribute
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit pull requests or open issues for bugs and feature requests.
-
-## Future Improvements
-
-- Support for additional languages
-- Windows 11 chat widget integration
-- Plugin system for custom tools
-- System command automation
-- Integration with external APIs
-- Custom voice model support
+Python, PyQt6, Groq (Whisper and Llama 3.3 70B) and Edge TTS.
