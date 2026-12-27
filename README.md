@@ -1,30 +1,31 @@
 # Companion
 
-A voice assistant for Windows. Hold a key, say what you want, and it opens, moves or edits your files and answers out loud.
+> **[Octavian](https://github.com/Mystanile/octavian-agent) is the updated and better version of this project.** Companion was my first try at a desktop assistant.
 
-> "Make a folder called Lab 3 in my documents and open it."
+A voice assistant for Windows. Hold a key and say what you want, for example "Make a folder called Lab 3 in my documents and open it." It does the task and answers out loud.
 
-It is about 1,000 lines of Python.
+Python, PyQt6, Groq (Whisper and Llama 3.3 70B) and Edge TTS.
 
 ## How it works
 
-1. You hold the backtick key (`` ` ``) and talk. A small orb in the corner of the screen shows that it is listening.
-2. Whisper, running on Groq, turns the recording into text.
-3. Llama 3.3 70B picks from 13 tools: open a file or web page, list, read, create, edit, rename, move, copy or delete. It can use several in a row, up to six rounds per request.
+1. You hold the backtick key (`` ` ``) and talk.
+2. Whisper turns the recording into text.
+3. Llama picks from 13 tools that open, read, create, edit, move, copy or delete files, or open a web page.
 4. The tools run on your computer, and Edge TTS reads the answer aloud.
 
-## Keeping the AI in its place
+## Design decisions
 
-The model never touches the disk itself. It can only ask for a tool, and every file tool checks the path first.
-
-- The path is resolved completely, so `..` can't be used to climb out.
-- It has to be inside a folder listed under `allowed_roots` in `config.yaml`. Otherwise the tool refuses.
-
-**Know this before you run it:** the default allowed folder is your whole home folder, and deleting is permanent. The model is told to delete only when you clearly ask, but no confirmation box appears. Set `allowed_roots` to a test folder first.
+- **The model never touches the disk.** It can only ask for one of the 13 tools. There is no tool that runs commands.
+- **Every file path is checked in code, not in the prompt.** The path is resolved first, so `..` cannot lead out of the folders you allowed.
+- **Errors go back to the model.** If a tool fails, the model sees why and can try another way. It gets six rounds per request, so it cannot loop forever.
+- **You hold a key to talk.** The microphone is off the rest of the time.
+- **Speech and the model run on Groq.** The computer does not need a strong graphics card, but the app needs the internet.
 
 ## Run it
 
-You need Windows 10 or 11, Python 3.10 or newer, a microphone, and a free [Groq API key](https://console.groq.com).
+**Before you start, set `allowed_roots` in `config.yaml` to a test folder.** The default is your whole home folder, deleting is permanent, and there is no confirmation box.
+
+You need Windows 10 or 11, Python 3.10 or newer, a microphone and a free [Groq API key](https://console.groq.com).
 
 ```powershell
 git clone https://github.com/Mystanile/Companion.git
@@ -32,38 +33,12 @@ cd Companion
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-copy .env.example .env
-```
-
-Put your key in `.env`, then start it:
-
-```powershell
+copy .env.example .env      # then put your Groq key in .env
 python main.py
 ```
 
-`build.ps1` packs it into an `.exe`, and `install_startup.ps1` starts that when you sign in.
-
-## Settings
-
-Everything is in `config.yaml`: the key you hold, the size and place of the orb, the models, the voice and the allowed folders.
-
-## Where things are
-
-| Path | What is in it |
-|---|---|
-| `main.py` | Start, hotkey and tray icon |
-| `companion/agent.py` | The conversation with the model |
-| `companion/tools.py` | The 13 tools |
-| `companion/paths.py` | The path check |
-| `companion/voice.py` | Recording, speech to text, text to speech |
-| `companion/overlay.py` | The orb |
+`build.ps1` makes an `.exe`. The hotkey, voice and models are in `config.yaml`.
 
 ## Limits
 
-- Windows only. Opening files uses a Windows function.
-- Your voice and requests go to Groq, and the answers go to Microsoft's speech service. It does not work offline.
-- There are no automated tests yet. The path check is the first thing that should get them.
-
-## Built with
-
-Python, PyQt6, Groq (Whisper and Llama 3.3 70B) and Edge TTS.
+Windows only, and there are no automated tests. Your voice and any file the assistant reads go to Groq. The answers go to Microsoft's speech service.
